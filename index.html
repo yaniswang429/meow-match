@@ -121,6 +121,47 @@
   .toggle-row { display:flex; gap:10px; justify-content:center; }
   .close { position:absolute; top:10px; right:12px; width:36px; height:36px; border-radius:50%; border:0; background:#ffd1e6; color:#c2367e; font-size:20px; font-weight:900; cursor:pointer; }
 
+  /* ---------- 玩家名稱 / 排行榜 / 秘密選關 ---------- */
+  #title .top .left { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+  .player { border:0; cursor:pointer; font-family:var(--font); color:var(--ink); max-width:190px; }
+  .player .player-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .player.unnamed { color:#d94a8a; animation:pulse 1.6s ease-in-out infinite; }
+  .btn.gold { background:linear-gradient(#ffe27a,#ffb703); box-shadow:0 5px 0 #c27c00, 0 9px 18px rgba(150,90,0,.25); text-shadow:0 2px 0 rgba(160,90,0,.5); }
+  .name-in { width:100%; font-family:var(--font); font-size:22px; font-weight:900; text-align:center; padding:12px 14px; border-radius:18px;
+             border:3px solid #ffb3d6; background:#fff; color:var(--ink); outline:none; margin:6px 0; user-select:text; -webkit-user-select:text; touch-action:auto; }
+  .name-in:focus { border-color:#ff5fa2; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin:6px 0; }
+  .chips small { width:100%; font-size:13px; color:#9a6a86; font-weight:700; }
+  .chip { font-family:var(--font); font-weight:900; font-size:15px; border:0; border-radius:999px; padding:6px 12px; background:#ffe1ef; color:#c2367e; cursor:pointer; }
+  .name-msg { color:#e03131; min-height:1em; font-size:14px !important; margin:4px 0 !important; }
+  .practice { background:#f1e9ff; border:3px dashed #b79cff; color:#6a3fd1; border-radius:16px; padding:8px 12px; margin:8px 0; font-weight:900; font-size:14px; line-height:1.5; }
+  .tabs { display:flex; gap:8px; justify-content:center; margin:8px 0 10px; }
+  .tab { font-family:var(--font); font-weight:900; font-size:15px; border:0; border-radius:999px; padding:8px 14px; background:#f3e6ee; color:#9a6a86; cursor:pointer; }
+  .tab.on { background:linear-gradient(#ffe27a,#ffb703); color:#7a4a00; box-shadow:0 3px 0 #c27c00; }
+  .board { background:#fff; border-radius:18px; padding:6px; max-height:46vh; overflow-y:auto; touch-action:pan-y; box-shadow:inset 0 2px 6px rgba(120,40,80,.12); }
+  .brow { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:12px; font-weight:900; font-size:16px; }
+  .brow:nth-child(odd) { background:#fff6fa; }
+  .brow.me { background:#fff1b8 !important; box-shadow:0 0 0 2px #ffb703 inset; }
+  .brow .rk { width:34px; text-align:center; font-size:18px; color:#c2367e; flex:none; }
+  .brow .nm { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .brow .val { color:#e08a00; flex:none; }
+  .brow .lv { color:#9a6a86; font-size:13px; width:62px; text-align:right; flex:none; }
+  .bsep { color:#c9a8bb; line-height:1; }
+  .board-msg { color:#9a6a86; padding:14px 6px; margin:0 !important; }
+  .board-msg.small { font-size:13px !important; padding:6px; }
+  .sw { border-radius:18px; padding:8px 8px 10px; margin:8px 0; }
+  .sw b { display:block; color:#fff; font-size:15px; text-shadow:0 1px 2px rgba(0,0,0,.35); margin-bottom:6px; }
+  .lvgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .lvb { font-family:var(--font); font-weight:900; font-size:18px; color:#fff; border:0; border-radius:14px; padding:6px 0 4px; cursor:pointer;
+         background:linear-gradient(#ffb3d6,#ff5fa2); box-shadow:0 3px 0 #b8306f; text-shadow:0 1px 0 rgba(140,20,70,.5); line-height:1.1; }
+  .lvb small { display:block; font-size:10px; color:#ffe9a0; letter-spacing:-1px; min-height:11px; }
+  .lvb.done { background:linear-gradient(#ffe9a0,#ffb400); box-shadow:0 3px 0 #b97800; }
+  .lvb.done small { color:#fff; }
+  .lvb.free { background:linear-gradient(#c9a8ff,#8a5cf6); box-shadow:0 3px 0 #5b34b8; }
+  .lvb.free small { color:#efe6ff; letter-spacing:0; }
+  .cats img.hop { animation:hop .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes hop { 40% { transform:translateY(-18px) scale(1.08); } }
+
   #toast { position:fixed; left:50%; top:22%; transform:translateX(-50%); z-index:20; pointer-events:none; background:rgba(74,43,63,.88); color:#fff;
            padding:10px 18px; border-radius:16px; font-weight:900; font-size:16px; opacity:0; transition:opacity .25s; max-width:86vw; text-align:center; }
   #toast.on { opacity:1; }
@@ -140,7 +181,10 @@
 
 <div id="title" class="screen">
   <div class="top">
-    <div class="pill"><img data-icon="coin" alt="">&nbsp;<span class="coins">0</span></div>
+    <div class="left">
+      <div class="pill"><img data-icon="coin" alt="">&nbsp;<span class="coins">0</span></div>
+      <button class="pill player unnamed" data-act="name" title="玩家名稱">🐱 <span class="player-name">設定名稱</span> ✎</button>
+    </div>
     <div class="row">
       <button class="btn small round blue" data-act="music" title="音樂">♪</button>
       <button class="btn small round blue" data-act="sound" title="音效">🔊</button>
@@ -153,11 +197,12 @@
     <button class="btn blue" data-act="timed">⏱ 限時挑戰</button>
     <button class="btn purple" data-act="daily">📅 每日挑戰</button>
     <div class="row">
-      <button class="btn green small" data-act="shop">🛍 貓咪商店</button>
-      <button class="btn green small" data-act="gift">🎁 每日禮物</button>
+      <button class="btn green small" data-act="shop">🛍 商店</button>
+      <button class="btn gold small" data-act="board">🏆 排行榜</button>
+      <button class="btn green small" data-act="gift">🎁 禮物</button>
     </div>
   </div>
-  <div class="ver">喵喵消消派對 v1.0 · 100 關 · 10 個世界</div>
+  <div class="ver">喵喵消消派對 v1.1 · 100 關 · 10 個世界</div>
 </div>
 
 <div id="map" class="screen hidden">
@@ -176,6 +221,10 @@
 <div id="modal" class="hidden"><div class="card" id="card"></div></div>
 <div id="toast"></div>
 
+<script>
+  // 線上排行榜 + 雲端進度：Firebase Realtime Database（跟小橘貓回家記同一個資料庫，資料放在 /meow 底下）
+  window.MEOW_DB_URL = window.MEOW_DB_URL || 'https://cat-adventure-1f383-default-rtdb.asia-southeast1.firebasedatabase.app';
+</script>
 <script src="core.js"></script>
 <script src="game.js"></script>
 </body>

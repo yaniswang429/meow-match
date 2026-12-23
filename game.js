@@ -17,16 +17,168 @@ const SAVE_KEY = 'meow-match-save-v1';
 const DEFAULT_SAVE = { unlocked: 1, stars: {}, best: {}, coins: 300,
   boosters: { hammer: 3, glove: 3, shuffle: 2, moves5: 1 }, comp: 'mochi', music: true, sound: true,
   lastGift: '', timedBest: 0, daily: {}, chests: {}, seenComp: 1 };
+const PROFILES_KEY = 'meow-match-profiles';   // 這台裝置上每個玩家名稱各自的進度
+const DATE_RE = /^\d{4}-\d\d-\d\d$/;
+const toInt = (v, lo, hi, d) => (v !== null && v !== '' && Number.isFinite(+v) ? clamp(Math.floor(+v), lo, hi) : d);
+// 把任何來源（本機、雲端）的存檔整理成安全、格式正確的物件
+function cleanSave(o) {
+  const s = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+  s.name = ''; s.t = 0;
+  if (!o || typeof o !== 'object') return s;
+  if (typeof o.name === 'string') s.name = cleanName(o.name);
+  s.unlocked = toInt(o.unlocked, 1, LEVELS.length, 1);
+  const perLevel = (src, lo, hi) => {
+    const out = {};
+    if (src && typeof src === 'object') for (const k in src) {
+      const id = toInt(k, 0, LEVELS.length, 0), v = toInt(src[k], lo, hi, 0);
+      if (id >= 1 && v > 0) out[id] = v;
+    }
+    return out;
+  };
+  s.stars = perLevel(o.stars, 0, 3);
+  s.best = perLevel(o.best, 0, 1e9);
+  s.chests = perLevel(o.chests, 0, 1);
+  s.coins = toInt(o.coins, 0, 1e9, s.coins);
+  if (o.boosters && typeof o.boosters === 'object') for (const k in s.boosters) s.boosters[k] = toInt(o.boosters[k], 0, 999, s.boosters[k]);
+  if (COMPANIONS.some(c => c.id === o.comp)) s.comp = o.comp;
+  if (typeof o.lastGift === 'string' && DATE_RE.test(o.lastGift)) s.lastGift = o.lastGift;
+  s.timedBest = toInt(o.timedBest, 0, 1e9, 0);
+  if (o.daily && typeof o.daily === 'object') {
+    Object.keys(o.daily).filter(d => DATE_RE.test(d)).sort().slice(-14).forEach(d => {
+      const r = o.daily[d] || {};
+      s.daily[d] = { best: toInt(r.best, 0, 1e9, 0), won: !!r.won };
+    });
+  }
+  s.seenComp = toInt(o.seenComp, 1, LEVELS.length, 1);
+  if (typeof o.music === 'boolean') s.music = o.music;
+  if (typeof o.sound === 'boolean') s.sound = o.sound;
+  s.t = toInt(o.t, 0, 9e15, 0);
+  return s;
+}
+function cleanName(n) {
+  return Array.from(String(n || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 10).join('');
+}
+// 合併兩份同一位玩家的進度：關卡、星星、紀錄取最好的；金幣和道具取比較新的那份
+function mergeSave(a, b) {
+  const newer = (b.t || 0) > (a.t || 0) ? b : a;
+  const m = cleanSave(newer);
+  m.unlocked = Math.max(a.unlocked, b.unlocked);
+  for (const f of ['stars', 'best', 'chests']) for (const src of [a, b]) for (const id in src[f]) m[f][id] = Math.max(m[f][id] || 0, src[f][id]);
+  m.timedBest = Math.max(a.timedBest, b.timedBest);
+  m.seenComp = Math.max(a.seenComp, b.seenComp);
+  m.lastGift = a.lastGift > b.lastGift ? a.lastGift : b.lastGift;
+  for (const src of [a, b]) for (const d in src.daily) {
+    const r = m.daily[d] || { best: 0, won: false };
+    m.daily[d] = { best: Math.max(r.best, src.daily[d].best), won: r.won || src.daily[d].won };
+  }
+  m.t = Math.max(a.t || 0, b.t || 0);
+  m.name = a.name || b.name; m.music = a.music; m.sound = a.sound;
+  return m;
+}
 let save;
-try { save = Object.assign({}, DEFAULT_SAVE, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
-catch (e) { save = Object.assign({}, DEFAULT_SAVE); }
-save.boosters = Object.assign({}, DEFAULT_SAVE.boosters, save.boosters);
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 無痕模式 */ } }
+try { save = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
+catch (e) { save = cleanSave(null); }
+function loadProfiles() {
+  try { const p = JSON.parse(localStorage.getItem(PROFILES_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; }
+}
+function storeProfile() {
+  const p = loadProfiles();
+  p[save.name || ''] = save;
+  const names = Object.keys(p).sort((x, y) => (p[y].t || 0) - (p[x].t || 0)).slice(0, 8);
+  const out = {}; names.forEach(n => { out[n] = p[n]; });
+  try { localStorage.setItem(PROFILES_KEY, JSON.stringify(out)); } catch (e) { /* 忽略 */ }
+}
+function persist(quiet) {
+  if (!quiet) save.t = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 無痕模式 */ }
+  storeProfile();
+  if (!quiet) Cloud.schedule();
+}
+// 換成另一份存檔，但保持同一個 save 物件（其他地方都直接引用它）
+function replaceSave(s) {
+  for (const k of Object.keys(save)) delete save[k];
+  Object.assign(save, s);
+}
 function today() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-const compUnlocked = c => save.unlocked >= c.unlock;
+let freeComp = false;   // 秘密選關的練習模式：四隻貓咪夥伴都能選
+const compUnlocked = c => freeComp || save.unlocked >= c.unlock;
+const totalStars = s => Object.values(s.stars).reduce((a, b) => a + b, 0);
+const topCleared = s => Object.keys(s.stars).reduce((m, k) => Math.max(m, +k), 0);
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+/* ================= 雲端進度 + 線上排行榜（Firebase Realtime Database REST） =================
+   /meow/s/<key> = { n: 名稱, v: 存檔 JSON 字串, d: 時間 }   ← 用同一個名稱就能讀回進度
+   /meow/b/<key> = { n, r: 排名分數(星星×1000+最高關), st, lv, sc, tb, d }  ← 排行榜      */
+const Cloud = (() => {
+  const local = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+  const qp = local && typeof URLSearchParams !== 'undefined' ? new URLSearchParams(location.search).get('db') : '';
+  const URL0 = String(qp || window.MEOW_DB_URL || '').replace(/\/+$/, '');
+  const keyOf = n => Array.from(n).map(ch => ch.codePointAt(0).toString(36)).join('_');
+  function req(path, query, opts) {
+    opts = Object.assign({ cache: 'no-store' }, opts || {});
+    let timer = 0;
+    if (typeof AbortController !== 'undefined') { const c = new AbortController(); timer = setTimeout(() => c.abort(), 8000); opts.signal = c.signal; }
+    if (opts.body) opts.headers = { 'Content-Type': 'application/json' };
+    return fetch(URL0 + path + '.json' + (query || ''), opts)
+      .then(r => { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  const cloudFields = s => { const o = Object.assign({}, s); delete o.name; delete o.music; delete o.sound; return o; };
+  const C = {
+    on: !!URL0, status: URL0 ? 'idle' : 'off', timer: 0, busy: null, again: false,
+    keyOf,
+    // 讀取某個名稱的雲端存檔：沒有 → null；連不上 → 丟出錯誤
+    get(name) {
+      return req('/meow/s/' + keyOf(name)).then(rec => {
+        if (!rec || typeof rec.v !== 'string') return null;
+        let o; try { o = JSON.parse(rec.v); } catch (e) { return null; }
+        const s = cleanSave(o); s.name = name; return s;
+      });
+    },
+    put(s) {
+      const k = keyOf(s.name), st = totalStars(s), lv = topCleared(s);
+      const sc = Object.values(s.best).reduce((a, b) => a + b, 0);
+      return req('/meow/s/' + k, '', { method: 'PUT', body: JSON.stringify({ n: s.name, v: JSON.stringify(cloudFields(s)), d: { '.sv': 'timestamp' } }) })
+        .then(() => req('/meow/b/' + k, '', { method: 'PUT', body: JSON.stringify({ n: s.name, r: st * 1000 + lv, st, lv, sc: Math.min(sc, 1e11), tb: s.timedBest, d: { '.sv': 'timestamp' } }) }));
+    },
+    // 先讀雲端 → 合併 → 再寫回去，所以不會用舊進度蓋掉新進度
+    sync() {
+      if (!URL0 || !save.name || typeof fetch !== 'function') return Promise.resolve(false);
+      if (C.busy) { C.again = true; return C.busy; }
+      const name = save.name;
+      C.status = 'syncing';
+      C.busy = C.get(name).then(cloud => {
+        if (save.name !== name) return false;
+        if (cloud) {
+          const before = JSON.stringify(save), merged = mergeSave(save, cloud);
+          replaceSave(merged); persist(true);
+          if (JSON.stringify(save) !== before) onSaveChanged();
+        }
+        return C.put(save).then(() => { C.status = 'ok'; return true; });
+      }).catch(() => { C.status = 'offline'; return false; })
+        .then(v => { C.busy = null; if (C.again) { C.again = false; C.schedule(300); } return v; });
+      return C.busy;
+    },
+    schedule(ms) {
+      if (!URL0 || !save.name) return;
+      clearTimeout(C.timer); C.timer = setTimeout(() => C.sync(), ms == null ? 1500 : ms);
+    },
+    board(field) {
+      return req('/meow/b', `?orderBy=%22${field}%22&limitToLast=100`).then(obj => {
+        const ok = e => e && typeof e.n === 'string' && e.n.length >= 1 && e.n.length <= 24 &&
+          [e.st, e.lv, e.tb].every(v => typeof v === 'number' && isFinite(v) && v >= 0);
+        return Object.values(obj || {}).filter(ok);
+      });
+    },
+  };
+  return C;
+})();
+// 雲端進度合併後有變化（例如在別台裝置玩過）→ 更新畫面
+function onSaveChanged() {
+  try { refreshCounters(); refreshPlayer(); if (scene === 'map') buildMap(); } catch (e) { /* 畫面還沒準備好 */ }
+}
 
 /* ================= 音效 ================= */
 const Snd = {
@@ -799,8 +951,9 @@ function startPlay(def, kind, compId) {
   hud.goalPulse = game.goals.map(() => 0);
   layoutAll();
   showScreen('play');
-  const title = kind === 'level' ? `第 ${def.id} 關` : kind === 'daily' ? '每日挑戰' : '限時 60 秒！';
-  FX.banner = { text: title, sub: kind === 'timed' ? '盡量拿高分！做出特殊物件可以加時間' : WORLDS[def.world].name, t: 0, max: 1.7, level: 3 };
+  if (kind !== 'practice') freeComp = false;
+  const title = kind === 'level' ? `第 ${def.id} 關` : kind === 'practice' ? `練習・第 ${def.id} 關` : kind === 'daily' ? '每日挑戰' : '限時 60 秒！';
+  FX.banner = { text: title, sub: kind === 'timed' ? '盡量拿高分！做出特殊物件可以加時間' : kind === 'practice' ? '🔮 練習模式' : WORLDS[def.world].name, t: 0, max: 1.7, level: 3 };
   Snd.play('meow', 3);
 }
 
@@ -1121,7 +1274,7 @@ function drawHUD() {
   text(String(val), 0, 6 * s, 32 * s, '#fff', 'rgba(120,20,60,.55)');
   ctx.restore();
   const gx0 = x0 + 102 * s, gx1 = x0 + w - 70 * s;
-  const lvl = cur.kind === 'level' ? `第 ${cur.def.id} 關` : cur.kind === 'daily' ? '每日挑戰' : '限時挑戰';
+  const lvl = cur.kind === 'level' ? `第 ${cur.def.id} 關` : cur.kind === 'practice' ? `🔮 練習・第 ${cur.def.id} 關` : cur.kind === 'daily' ? '每日挑戰' : '限時挑戰';
   text(lvl, (gx0 + gx1) / 2, top + 16 * s, 13 * s, '#9a6a86');
   hud.goalPos = [];
   if (timed) {
@@ -1187,10 +1340,10 @@ function drawHUD() {
     const active = booster === k;
     if (active) { circ(ctx, bxx, cy - 4 * s, R + 6 * s); ctx.fillStyle = `rgba(255,224,102,${0.6 + 0.3 * Math.sin(clock * 8)})`; ctx.fill(); }
     drawSpriteAt(S['i_' + k], bxx, cy - 4 * s, R * 2.1);
-    const n = save.boosters[k];
-    circ(ctx, bxx + R * 0.8, cy - 4 * s - R * 0.75, 10 * s); ctx.fillStyle = n > 0 ? '#ff4d6d' : '#36c25a'; ctx.fill();
+    const n = boosterLeft(k);
+    circ(ctx, bxx + R * 0.8, cy - 4 * s - R * 0.75, 10 * s); ctx.fillStyle = isPractice() ? '#8a5cf6' : n > 0 ? '#ff4d6d' : '#36c25a'; ctx.fill();
     ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
-    text(n > 0 ? String(n) : '+', bxx + R * 0.8, cy - 4 * s - R * 0.75, 12 * s, '#fff');
+    text(isPractice() ? '∞' : n > 0 ? String(n) : '+', bxx + R * 0.8, cy - 4 * s - R * 0.75, 12 * s, '#fff');
     text(label, bxx, cy + R + 4 * s, 12 * s, '#7a4a66');
     hud.btns.push({ x: bxx, y: cy - 4 * s, r: R + 4 * s, act: k });
   });
@@ -1279,14 +1432,18 @@ function hudAct(act) {
     return;
   }
   if (game.phase !== 'idle' && act !== booster) { toast('等盤面停下來再用道具'); return; }
-  if (save.boosters[act] <= 0) { offerBuy(act); return; }
+  if (boosterLeft(act) <= 0) { offerBuy(act); return; }
   if (act === 'shuffle') {
-    if (game.useShuffle()) { save.boosters.shuffle--; persist(); booster = null; }
+    if (game.useShuffle()) { spendBooster('shuffle'); booster = null; }
     return;
   }
   booster = booster === act ? null : act;
   gloveSel = null; sel = null;
 }
+// 練習模式（秘密選關，超過目前進度的關卡）道具無限用、不扣存檔
+const isPractice = () => !!(cur && cur.kind === 'practice');
+const boosterLeft = k => (isPractice() ? 99 : save.boosters[k]);
+function spendBooster(k) { if (!isPractice()) { save.boosters[k]--; persist(); } }
 function onDown(e) {
   Snd.init();
   if (scene !== 'play' || paused || !game || !$('#modal').classList.contains('hidden')) return;
@@ -1296,12 +1453,12 @@ function onDown(e) {
   if (!cell) { sel = null; gloveSel = null; return; }
   const [r, c] = cell;
   if (booster === 'hammer') {
-    if (game.useHammer(r, c)) { save.boosters.hammer--; persist(); booster = null; }
+    if (game.useHammer(r, c)) { spendBooster('hammer'); booster = null; }
     return;
   }
   if (booster === 'glove') {
     if (gloveSel && Math.abs(gloveSel[0] - r) + Math.abs(gloveSel[1] - c) === 1) {
-      if (game.trySwap(gloveSel[0], gloveSel[1], r, c, true)) { save.boosters.glove--; persist(); booster = null; gloveSel = null; return; }
+      if (game.trySwap(gloveSel[0], gloveSel[1], r, c, true)) { spendBooster('glove'); booster = null; gloveSel = null; return; }
     }
     gloveSel = game.swappable(r, c) ? [r, c] : null;
     if (gloveSel) drag = { r, c, x, y, free: true };
@@ -1320,7 +1477,7 @@ function onMove(e) {
   let dr = 0, dc = 0;
   if (Math.abs(dx) > Math.abs(dy)) dc = Math.sign(dx); else dr = Math.sign(dy);
   const ok = game.trySwap(drag.r, drag.c, drag.r + dr, drag.c + dc, drag.free);
-  if (ok && drag.free) { save.boosters.glove--; persist(); booster = null; gloveSel = null; }
+  if (ok && drag.free) { spendBooster('glove'); booster = null; gloveSel = null; }
   if (ok) sel = null;
   drag = null;
 }
@@ -1462,8 +1619,11 @@ function compPicker(card) {
 function openLevel(id) {
   const def = LEVELS[id - 1];
   const w = WORLDS[def.world];
+  const practice = id > save.unlocked;
+  freeComp = practice;
   const best = save.best[id] ? `<h3>最佳紀錄 ${fmt(save.best[id])}　${'★'.repeat(save.stars[id] || 0)}</h3>` : `<h3>${WORLD_EMOJI[def.world]} ${w.name}</h3>`;
   openModal(`<button class="close" id="x">✕</button><h1>第 ${id} 關</h1>${best}
+    ${practice ? '<div class="practice">🔮 練習模式：道具無限用，但不記錄星星、金幣和排行榜</div>' : ''}
     ${goalsHTML(def.goals)}
     <p>可用步數：<b style="color:#d94a8a;font-size:22px">${def.moves}</b> 步</p>
     ${def.tip ? `<div class="tip"><img src="${iconURL('cat_mochi')}" alt=""><span>${def.tip}</span></div>` : ''}
@@ -1471,11 +1631,11 @@ function openLevel(id) {
     <div class="buttons"><button class="btn big" id="go">開始！</button></div>`, card => {
     compPicker(card);
     card.querySelector('#x').onclick = () => { closeModal(); };
-    card.querySelector('#go').onclick = () => { closeModal(); startPlay(def, 'level', save.comp); };
+    card.querySelector('#go').onclick = () => { closeModal(); startPlay(def, practice ? 'practice' : 'level', save.comp); };
   });
 }
 function openDaily() {
-  Snd.init();
+  Snd.init(); freeComp = false;
   const d = today(), def = makeDaily(d);
   const rec = save.daily[d];
   openModal(`<button class="close" id="x">✕</button><h1>每日挑戰</h1><h3>${d}　今天的盤面每個人都一樣！</h3>
@@ -1489,7 +1649,7 @@ function openDaily() {
   });
 }
 function startTimed() {
-  Snd.init();
+  Snd.init(); freeComp = false;
   openModal(`<button class="close" id="x">✕</button><h1>限時挑戰</h1><h3>60 秒內盡量拿高分！</h3>
     <p>做出特殊物件 <b>+1 秒</b>，彩虹貓球 <b>+3 秒</b><br>每 800 分換 1 枚金幣</p><p>最佳紀錄：<b>${fmt(save.timedBest)}</b></p>
     <p style="margin-bottom:0">選一隻貓咪夥伴：</p><div class="comps"></div><div class="compdesc"></div>
@@ -1509,6 +1669,7 @@ function animateStars(card, n) {
 }
 function showWin() {
   const g = game, def = cur.def;
+  if (cur.kind === 'practice') { showPracticeWin(); return; }
   let coins = 0, extra = '', next = '';
   if (cur.kind === 'level') {
     const id = def.id, prev = save.stars[id] || 0;
@@ -1540,19 +1701,32 @@ function showWin() {
   });
 }
 function openLevelAfterMap(id) { showMap(id); openLevel(id); }
+function showPracticeWin() {
+  const g = game, def = cur.def;
+  openModal(`<h1>練習過關！</h1>${starsHTML(g.stars)}<div class="big-num">${fmt(g.score)}</div>
+    <div class="practice">🔮 練習模式不記錄星星、金幣和排行榜<br>從地圖一路破到第 ${def.id} 關，成績才會算數喔！</div>
+    <div class="buttons"><div class="row"><button class="btn small" id="again">↻ 再玩一次</button><button class="btn small purple" id="sec">🔮 選別關</button></div>
+    <button class="btn small blue" id="map">地圖</button></div>`, card => {
+    animateStars(card, g.stars);
+    card.querySelector('#again').onclick = () => { closeModal(); openLevel(def.id); };
+    card.querySelector('#sec').onclick = () => { showMap(); openSecret(); };
+    card.querySelector('#map').onclick = () => showMap();
+  });
+}
 function showLose() {
   const g = game, def = cur.def;
   if (cur.kind === 'daily') { const d = today(), rec = save.daily[d] || { best: 0, won: false }; save.daily[d] = { best: Math.max(rec.best, g.score), won: rec.won }; persist(); }
-  const have = save.boosters.moves5;
+  const practice = cur.kind === 'practice';
+  const have = practice ? 99 : save.boosters.moves5;
   const canBuy = save.coins >= PRICE.moves5;
   openModal(`<h1>步數用完了…</h1><h3>還差一點點！剩下的目標：</h3>${goalsHTML(g.goals.filter(x => g.remaining(x) > 0), g)}
     <div class="buttons">
-      ${have > 0 ? `<button class="btn big" id="plus">使用 +5 步（剩 ${have}）</button>` :
+      ${practice ? '<button class="btn big" id="plus">🔮 +5 步（練習免費）</button>' : have > 0 ? `<button class="btn big" id="plus">使用 +5 步（剩 ${have}）</button>` :
         `<button class="btn big" id="plus" ${canBuy ? '' : 'disabled'}>+5 步　<img src="${iconURL('coin')}" style="width:22px;vertical-align:middle"> ${PRICE.moves5}</button>`}
       <div class="row"><button class="btn small" id="retry">↻ 重新挑戰</button><button class="btn small blue" id="map">放棄</button></div>
     </div>`, card => {
     card.querySelector('#plus').onclick = () => {
-      if (save.boosters.moves5 > 0) save.boosters.moves5--;
+      if (practice) { /* 免費 */ } else if (save.boosters.moves5 > 0) save.boosters.moves5--;
       else if (save.coins >= PRICE.moves5) save.coins -= PRICE.moves5;
       else return;
       persist(); closeModal(); game.addMoves(5); endShown = false; lowWarned = true; Snd.play('meow', 2); toast('步數 +5！');
@@ -1585,7 +1759,7 @@ function openPause() {
     card.querySelector('#mus').onclick = e => { Snd.setMusic(!save.music); e.target.textContent = '音樂：' + (save.music ? '開' : '關'); };
     card.querySelector('#snd').onclick = e => { Snd.setSound(!save.sound); e.target.textContent = '音效：' + (save.sound ? '開' : '關'); };
     card.querySelector('#restart').onclick = () => { closeModal(); startPlay(cur.kind === 'timed' ? makeTimed() : cur.def, cur.kind, save.comp); };
-    card.querySelector('#quit').onclick = () => { cur.kind === 'level' ? showMap() : showTitle(); };
+    card.querySelector('#quit').onclick = () => { cur.kind === 'level' || cur.kind === 'practice' ? showMap() : showTitle(); };
   });
 }
 function offerBuy(k) {
@@ -1630,12 +1804,153 @@ function openGift() {
     <div class="buttons"><button class="btn" id="ok">謝謝喵～</button></div>`, c => { c.querySelector('#ok').onclick = () => { closeModal(); refreshCounters(); }; });
 }
 
+/* ================= 玩家名稱（同一個名稱 = 同一份進度） ================= */
+function refreshPlayer() {
+  $$('.player-name').forEach(e => { e.textContent = save.name || '設定名稱'; });
+  $$('.player').forEach(e => { e.classList.toggle('unnamed', !save.name); });
+}
+let askedName = false;
+// 換成某個名稱：雲端有 → 讀回之前的進度；沒有 → 新玩家（這台裝置沒取名的進度會跟著這個名稱）
+async function login(name) {
+  if (name === save.name) { const ok = await Cloud.sync(); return { kind: 'same', ok }; }
+  storeProfile();
+  const profs = loadProfiles();
+  let cloud = null, offline = !Cloud.on;
+  if (Cloud.on) { try { cloud = await Cloud.get(name); } catch (e) { offline = true; } }
+  const prof = profs[name] ? cleanSave(profs[name]) : null;
+  let base, kind;
+  if (cloud) { base = prof ? mergeSave(prof, cloud) : cloud; kind = 'cloud'; }
+  else if (prof) { base = prof; kind = 'local'; }
+  else if (!save.name) { base = cleanSave(save); kind = 'claim'; }
+  else { base = cleanSave(null); kind = 'new'; }
+  base.name = name; base.music = save.music; base.sound = save.sound;
+  replaceSave(base);
+  persist(true); storeProfile();
+  refreshPlayer(); refreshCounters();
+  let ok = false;
+  if (Cloud.on) ok = await Cloud.sync();
+  return { kind, ok, offline };
+}
+function openName(then) {
+  Snd.init();
+  askedName = true;
+  const profs = loadProfiles();
+  const names = Object.keys(profs).filter(n => n && n !== save.name).slice(0, 6);
+  openModal(`<button class="close" id="x">✕</button><h1>你叫什麼名字？</h1>
+    <h3>取個名字就能登上線上排行榜！<br>換手機或電腦時輸入<b>同一個名稱</b>，就能接著玩之前的進度。</h3>
+    <input id="nm" class="name-in" maxlength="10" placeholder="最多 10 個字" autocomplete="off" value="${esc(save.name)}">
+    ${names.length ? `<div class="chips"><small>這台裝置玩過：</small>${names.map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <p class="name-msg" id="msg"></p>
+    <div class="buttons"><button class="btn big" id="ok">確定</button>${then && !save.name ? '<button class="btn small blue" id="skip">先不用，直接玩</button>' : ''}</div>`, card => {
+    const inp = card.querySelector('#nm'), msg = card.querySelector('#msg'), okb = card.querySelector('#ok');
+    const go = async () => {
+      const name = cleanName(inp.value);
+      if (!name) { msg.textContent = '請輸入名稱（1～10 個字）'; inp.focus(); return; }
+      okb.disabled = true; okb.textContent = Cloud.on ? '讀取雲端進度…' : '設定中…';
+      const r = await login(name);
+      closeModal();
+      const lv = topCleared(save), st = totalStars(save);
+      if (r.kind === 'cloud' || (r.kind === 'same' && lv)) toast(`歡迎回來，${name}！已讀取進度：第 ${lv} 關、★${st}`);
+      else if (r.kind === 'local') toast(`歡迎回來，${name}！` + (r.offline ? '（離線中，先用這台裝置的進度）' : ''));
+      else if (r.kind === 'claim' && lv) toast(`你好，${name}！目前的進度已經記在這個名稱下`);
+      else toast(`你好，${name}！一起來玩吧～` + (r.offline ? '（離線中，連上網路後會自動同步）' : ''));
+      Snd.play('meow', 2);
+      if (Cloud.on && !r.ok && !r.offline) setTimeout(() => toast('暫時連不上雲端，進度會先存在這台裝置'), 2000);
+      if (then) then(); else if (scene === 'map') showMap();
+    };
+    okb.onclick = go;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    card.querySelectorAll('.chip').forEach(b => { b.onclick = () => { inp.value = b.dataset.n; go(); }; });
+    card.querySelector('#x').onclick = closeModal;
+    const sk = card.querySelector('#skip');
+    if (sk) sk.onclick = () => { closeModal(); then(); };
+    setTimeout(() => { try { inp.focus(); } catch (e) { /* 忽略 */ } }, 60);
+  });
+}
+function startAdventure() {
+  if (!save.name && !askedName) openName(() => showMap());
+  else showMap();
+}
+
+/* ================= 線上排行榜 ================= */
+function openBoard(tab) {
+  Snd.init();
+  tab = tab || 'r';
+  const shell = body => `<button class="close" id="x">✕</button><h1>🏆 排行榜</h1>
+    <div class="tabs"><button class="tab ${tab === 'r' ? 'on' : ''}" data-tab="r">⭐ 冒險進度</button><button class="tab ${tab === 'tb' ? 'on' : ''}" data-tab="tb">⏱ 限時挑戰</button></div>
+    <div class="board">${body}</div>
+    <div class="buttons"><button class="btn small" id="me">🐱 ${save.name ? '玩家：' + esc(save.name) : '設定名稱，登上排行榜'}</button></div>`;
+  const mount = card => {
+    card.querySelector('#x').onclick = closeModal;
+    card.querySelector('#me').onclick = () => openName(() => openBoard(tab));
+    card.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { Snd.play('click'); openBoard(b.dataset.tab); }; });
+  };
+  if (!Cloud.on) { openModal(shell('<p class="board-msg">線上排行榜還沒開通喔</p>'), mount); return; }
+  openModal(shell('<p class="board-msg">讀取中…🐾</p>'), mount);
+  const shownFor = tab;
+  const work = save.name ? Cloud.sync().then(() => Cloud.board(tab)) : Cloud.board(tab);
+  work.then(list => {
+    if ($('#modal').classList.contains('hidden') || !$('#card .tabs .tab.on') || $('#card .tabs .tab.on').dataset.tab !== shownFor) return;
+    if (tab === 'tb') list = list.filter(e => e.tb > 0).sort((a, b) => b.tb - a.tb || a.d - b.d);
+    else list = list.filter(e => e.st > 0 || e.lv > 0).sort((a, b) => b.st - a.st || b.lv - a.lv || (b.sc || 0) - (a.sc || 0) || a.d - b.d);
+    const meI = save.name ? list.findIndex(e => e.n === save.name) : -1;
+    const medal = i => (i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1));
+    const row = (e, i) => `<div class="brow ${i === meI ? 'me' : ''}"><span class="rk">${medal(i)}</span><span class="nm">${esc(e.n)}</span>` +
+      (tab === 'tb' ? `<span class="val">${fmt(e.tb)}</span>` : `<span class="val">★${e.st}</span><span class="lv">第 ${e.lv} 關</span>`) + '</div>';
+    let html = list.slice(0, 50).map(row).join('');
+    if (meI >= 50) html += `<div class="bsep">⋯</div>` + row(list[meI], meI);
+    if (!list.length) html = '<p class="board-msg">還沒有人上榜，快來搶第一名！</p>';
+    if (save.name && meI < 0) html += `<p class="board-msg small">${tab === 'tb' ? '玩一場限時挑戰' : '通過第 1 關'}就會出現在排行榜上</p>`;
+    $('#card .board').innerHTML = html;
+    const me = $('#card .brow.me'); if (me) me.scrollIntoView({ block: 'nearest' });
+  }).catch(() => {
+    const b = $('#card .board'); if (b) b.innerHTML = '<p class="board-msg">連不上網路，等一下再試試看 😿</p>';
+  });
+}
+
+/* ================= 隱藏密技：秘密選關 =================
+   在主畫面依序點：橘貓、橘貓、白貓、白貓、標題「喵喵」（每下間隔 2.5 秒內） */
+const SECRET = ['mochi', 'mochi', 'snow', 'snow', 'logo'];
+let secretI = 0, secretT = 0;
+function secretTap(k) {
+  const now = Date.now();
+  if (now - secretT > 2500) secretI = 0;
+  secretT = now;
+  if (SECRET[secretI] === k) secretI++;
+  else secretI = k === SECRET[0] ? 1 : 0;
+  if (secretI === SECRET.length) { secretI = 0; openSecret(); }
+}
+function openSecret() {
+  Snd.init(); Snd.play('meow', 4); setTimeout(() => Snd.play('star', 2), 200);
+  const worlds = WORLDS.map((W, wi) => {
+    const btns = [];
+    for (let i = 0; i < 10; i++) {
+      const id = wi * 10 + i + 1, st = save.stars[id] || 0, free = id > save.unlocked;
+      btns.push(`<button class="lvb ${free ? 'free' : st ? 'done' : ''}" data-id="${id}">${id}<small>${free ? '練習' : '★'.repeat(st) || '·'}</small></button>`);
+    }
+    return `<div class="sw w${wi}"><b>${WORLD_EMOJI[wi]} ${wi + 1}・${W.name}</b><div class="lvgrid">${btns.join('')}</div></div>`;
+  }).join('');
+  openModal(`<button class="close" id="x">✕</button><h1>🔮 貓神的秘密</h1>
+    <h3>想玩哪一關都可以！<br><span style="color:#8a5cf6">紫色＝超過目前進度的練習關</span>（不記錄成績）</h3>${worlds}`, card => {
+    card.querySelector('#x').onclick = closeModal;
+    card.querySelectorAll('.lvb').forEach(b => { b.onclick = () => { Snd.play('click'); const id = +b.dataset.id; showMap(Math.min(id, save.unlocked)); openLevel(id); }; });
+  });
+}
+document.querySelectorAll('#title .cats img').forEach(img => img.addEventListener('pointerdown', () => {
+  Snd.init(); Snd.play('meow', 1 + Math.floor(Math.random() * 3));
+  img.classList.remove('hop'); void img.offsetWidth; img.classList.add('hop');
+  secretTap(img.dataset.cat);
+}));
+document.querySelector('#title .logo').addEventListener('pointerdown', () => secretTap('logo'));
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   Snd.init(); Snd.play('click');
   switch (b.dataset.act) {
-    case 'adventure': showMap(); break;
+    case 'adventure': startAdventure(); break;
+    case 'board': openBoard(); break;
+    case 'name': openName(); break;
     case 'timed': startTimed(); break;
     case 'daily': openDaily(); break;
     case 'shop': openShop(); break;
@@ -1653,11 +1968,15 @@ layoutAll();
 $$('img[data-cat]').forEach(img => { img.src = iconURL('cat_' + img.dataset.cat); });
 $$('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
 showScreen('title');
+refreshPlayer();
 requestAnimationFrame(frame);
+if (save.name) Cloud.sync();   // 打開遊戲時先跟雲端同步一次（拿到別台裝置的進度）
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && save.name) Cloud.sync(); });
 
 window.MeowGame = {
   get game() { return game; }, get scene() { return scene; }, save, startPlay, showMap, showTitle, openLevel,
   openShop, openDaily, startTimed, LEVELS, makeDaily, makeTimed, closeModal, persist,
+  openName, openBoard, openSecret, login, Cloud, cleanSave, mergeSave, secretTap,
   setPaused(v) { paused = v; }, FX, lay: Lay,
 };
 })();
