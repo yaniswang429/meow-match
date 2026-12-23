@@ -15,7 +15,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 /* ================= 存檔 ================= */
 const SAVE_KEY = 'meow-match-save-v1';
 const DEFAULT_SAVE = { unlocked: 1, stars: {}, best: {}, coins: 300,
-  boosters: { hammer: 3, glove: 3, shuffle: 2, moves5: 1 }, comp: 'mochi', music: true, sound: true,
+  boosters: { hammer: 1, glove: 1, shuffle: 1, moves5: 1 }, comp: 'mochi', music: true, sound: true,
   lastGift: '', timedBest: 0, daily: {}, chests: {}, seenComp: 1 };
 const PROFILES_KEY = 'meow-match-profiles';   // 這台裝置上每個玩家名稱各自的進度
 const DATE_RE = /^\d{4}-\d\d-\d\d$/;
