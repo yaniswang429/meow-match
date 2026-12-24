@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffb8d9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="喵喵消消">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>喵喵消消派對</title>
 <style>
   :root { --pink:#ff7eb6; --pink-d:#d94a8a; --purple:#8a5cf6; --cream:#fff8ef; --ink:#4a2b3f;
@@ -227,5 +234,10 @@
 </script>
 <script src="core.js"></script>
 <script src="game.js"></script>
+<script>
+  // 離線快取（PWA）：加到主畫面後沒網路也能玩
+  if ('serviceWorker' in navigator && location.protocol !== 'file:')
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
 </body>
 </html>
