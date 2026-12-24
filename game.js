@@ -302,13 +302,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= 美術（全部用程式畫） ================= */
+// 六種物件：顏色（色相）、亮度、外形三者都拉開，縮小在手機上也一眼分得出來
+//   0 小魚乾＝天藍・橫長魚形　1 肉球＝白底粉肉墊（最亮）　2 鈴鐺＝金黃・鐘形
+//   3 貓薄荷＝鮮綠・尖葉　　　4 毛線球＝正紅・正圓　　　　5 老鼠玩具＝深紫（最暗）・水滴形
 const PAL = [
-  { m: '#ff6b81', d: '#b02f48', l: '#ffc4ce' },
-  { m: '#ff9f43', d: '#b35f14', l: '#ffdcae' },
-  { m: '#ffd43b', d: '#b0820a', l: '#fff5b5' },
-  { m: '#51cf66', d: '#1f7a33', l: '#c6f7cb' },
-  { m: '#4dabf7', d: '#1a5ea8', l: '#c8e6ff' },
-  { m: '#b47cff', d: '#6534b4', l: '#e7d6ff' },
+  { m: '#2f9bff', d: '#0a4596', l: '#c4e6ff' },
+  { m: '#ff8fb8', d: '#6e3550', l: '#ffe6f0' },
+  { m: '#ffc61a', d: '#9a5f00', l: '#fff6b0' },
+  { m: '#2fd152', d: '#0b6322', l: '#d2fbc0' },
+  { m: '#ff3b3b', d: '#8f0a1a', l: '#ffb8a8' },
+  { m: '#7048b8', d: '#24124d', l: '#cdb8f5' },
 ];
 function rr(c, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -348,93 +351,105 @@ function pawShape(c, x, y, s, col, dark) {
 }
 
 const PIECE_DRAW = [
-  // 0 小魚乾
+  // 0 小魚乾：天藍色、橫向長條（整排看起來像一條條魚）
   (c, P) => {
-    shadow(c, 38, 30);
-    c.save(); c.rotate(-0.16);
-    c.beginPath(); c.moveTo(18, 0); c.quadraticCurveTo(30, -6, 45, -25); c.quadraticCurveTo(37, 0, 45, 25); c.quadraticCurveTo(30, 6, 18, 0); c.closePath();
-    fillStroke(c, P.m, P.d, 4);
-    c.beginPath(); c.moveTo(-14, -18); c.quadraticCurveTo(0, -38, 16, -16); c.closePath(); fillStroke(c, P.m, P.d, 4);
-    ell(c, -6, 0, 32, 22); fillStroke(c, rg(c, -18, -10, 2, -6, 0, 36, [[0, P.l], [0.45, P.m], [1, P.d]]), P.d, 4);
-    c.beginPath(); c.arc(-17, 0, 13, -1.0, 1.0); c.lineWidth = 3; c.strokeStyle = P.d; c.stroke();
-    c.globalAlpha = 0.45; c.lineWidth = 2.5;
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(2 + i * 8, -3, 5, -1.2, 1.2); c.stroke(); c.beginPath(); c.arc(-2 + i * 8, 7, 5, -1.2, 1.2); c.stroke(); }
+    shadow(c, 38, 34);
+    c.beginPath(); c.moveTo(20, 0); c.quadraticCurveTo(32, -6, 47, -26); c.quadraticCurveTo(39, 0, 47, 26); c.quadraticCurveTo(32, 6, 20, 0); c.closePath();
+    fillStroke(c, P.m, P.d, 5);
+    c.beginPath(); c.moveTo(-16, -17); c.quadraticCurveTo(-2, -36, 14, -16); c.closePath(); fillStroke(c, P.m, P.d, 4.5);
+    ell(c, -8, 0, 36, 21); fillStroke(c, rg(c, -20, -10, 2, -8, 0, 38, [[0, P.l], [0.45, P.m], [1, '#1667c9']]), P.d, 5);
+    ell(c, -6, 9, 24, 7); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();           // 白肚子
+    c.beginPath(); c.arc(-20, 0, 14, -1.0, 1.0); c.lineWidth = 3.5; c.strokeStyle = P.d; c.stroke();
+    c.globalAlpha = 0.5; c.lineWidth = 2.5;
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0 + i * 8, -6, 5, -1.2, 1.2); c.stroke(); }
     c.globalAlpha = 1;
-    circ(c, -26, -5, 6.5); c.fillStyle = '#fff'; c.fill();
-    circ(c, -27, -5, 3.8); c.fillStyle = '#2b1b25'; c.fill();
-    circ(c, -28.5, -6.6, 1.5); c.fillStyle = '#fff'; c.fill();
-    shine(c, -8, -12, 14, 4.5, -0.1);
-    c.restore();
+    circ(c, -30, -5, 7.5); fillStroke(c, '#fff', P.d, 2);
+    circ(c, -31, -5, 4.4); c.fillStyle = '#0d1b33'; c.fill();
+    circ(c, -32.6, -6.8, 1.7); c.fillStyle = '#fff'; c.fill();
+    shine(c, -10, -12, 15, 4.5, -0.05, 0.7);
   },
-  // 1 肉球
+  // 1 肉球：白色貓掌（最亮），四顆腳趾的輪廓，粉紅肉墊
   (c, P) => {
-    shadow(c, 40, 30);
-    circ(c, 0, 3, 35); fillStroke(c, rg(c, -12, -14, 4, 0, 3, 40, [[0, P.l], [0.5, P.m], [1, P.d]]), P.d, 4);
-    c.globalAlpha = 0.35; c.strokeStyle = P.d; c.lineWidth = 3;
-    [[-26, -10], [26, -10], [-20, 22], [22, 22]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x * 0.8, y * 0.8); c.stroke(); });
-    c.globalAlpha = 1;
-    const pk = '#ff9fb8', pd = '#d9577b';
-    c.beginPath(); c.moveTo(0, 2); c.bezierCurveTo(14, 0, 19, 18, 10, 23); c.bezierCurveTo(5, 26, -5, 26, -10, 23); c.bezierCurveTo(-19, 18, -14, 0, 0, 2);
-    fillStroke(c, pk, pd, 2.5);
-    [[-18, -8, -0.45], [-6.5, -17, -0.15], [6.5, -17, 0.15], [18, -8, 0.45]].forEach(([x, y, r]) => { ell(c, x, y, 6.2, 7.8, r); fillStroke(c, pk, pd, 2.5); shine(c, x - 1.5, y - 2.5, 2, 2.6, r, 0.7); });
-    shine(c, -3, 9, 5, 2.5, 0, 0.6);
-    shine(c, -16, -22, 9, 4, -0.6, 0.45);
+    shadow(c, 42, 32);
+    const W = '#ffffff', E = '#f0dde5', O = P.d;
+    const toes = [[-28, -6, -0.5], [-11, -25, -0.15], [11, -25, 0.15], [28, -6, 0.5]];
+    // 先畫外框（粗）再填白，讓腳趾和掌心連成一個清楚的掌形
+    const body = () => {
+      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(24, -2, 32, 26, 16, 34); c.bezierCurveTo(8, 38, -8, 38, -16, 34); c.bezierCurveTo(-32, 26, -24, -2, 0, 0); c.closePath();
+    };
+    c.lineWidth = 9; c.strokeStyle = O; c.lineJoin = 'round';
+    body(); c.stroke(); toes.forEach(([x, y, r]) => { ell(c, x, y, 11, 13, r); c.stroke(); });
+    const g = rg(c, -10, -10, 2, 0, 6, 48, [[0, W], [0.7, W], [1, E]]);
+    body(); c.fillStyle = g; c.fill(); toes.forEach(([x, y, r]) => { ell(c, x, y, 11, 13, r); c.fillStyle = g; c.fill(); });
+    const pk = '#ff7aa8', pd = '#c23a6e';
+    c.beginPath(); c.moveTo(0, 8); c.bezierCurveTo(14, 7, 20, 22, 11, 27); c.bezierCurveTo(5, 30, -5, 30, -11, 27); c.bezierCurveTo(-20, 22, -14, 7, 0, 8);
+    fillStroke(c, pk, pd, 2);
+    toes.forEach(([x, y, r]) => { ell(c, x, y + 1, 6, 7.5, r); fillStroke(c, pk, pd, 2); shine(c, x - 1.5, y - 2, 2, 2.6, r, 0.8); });
+    shine(c, -4, 14, 5, 2.4, 0, 0.7);
   },
-  // 2 鈴鐺
+  // 2 鈴鐺：金黃色的鐘形（圓頂＋外翻的鐘口），頭上綁紅蝴蝶結
   (c, P) => {
-    shadow(c, 40, 28);
-    rr(c, -30, -40, 60, 12, 6); fillStroke(c, '#ff4d6d', '#a3193a', 3.5);
-    circ(c, 0, -27, 6); c.lineWidth = 4; c.strokeStyle = P.d; c.stroke();
-    circ(c, 0, 7, 30); fillStroke(c, rg(c, -10, -6, 2, 0, 7, 34, [[0, P.l], [0.5, P.m], [1, P.d]]), P.d, 4);
-    ell(c, 0, 0, 30, 5); c.lineWidth = 4; c.strokeStyle = P.d; c.stroke();
-    circ(c, 0, 19, 5.5); c.fillStyle = P.d; c.fill();
-    c.beginPath(); c.moveTo(0, 23); c.lineTo(0, 35); c.lineWidth = 4; c.strokeStyle = P.d; c.stroke();
-    shine(c, -12, -6, 6, 10, 0.5, 0.65);
-    star(c, 13, 10, 5, 2, 4); c.fillStyle = 'rgba(255,255,255,.8)'; c.fill();
+    shadow(c, 42, 32);
+    const bell = () => {
+      c.beginPath(); c.moveTo(-25, 18);
+      c.bezierCurveTo(-27, -10, -18, -28, 0, -28); c.bezierCurveTo(18, -28, 27, -10, 25, 18);
+      c.quadraticCurveTo(30, 22, 36, 28); c.quadraticCurveTo(0, 38, -36, 28); c.quadraticCurveTo(-30, 22, -25, 18); c.closePath();
+    };
+    bell(); fillStroke(c, lg(c, -30, 0, 30, 0, [[0, '#d18a00'], [0.3, P.l], [0.55, P.m], [1, '#c27a00']]), P.d, 5);
+    c.beginPath(); c.moveTo(-27, 20); c.quadraticCurveTo(0, 27, 27, 20); c.lineWidth = 4; c.strokeStyle = P.d; c.stroke();
+    circ(c, 0, 34, 6.5); fillStroke(c, '#ffe066', P.d, 3.5);
+    // 蝴蝶結
+    for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(0, -31); c.lineTo(sx * 20, -44); c.lineTo(sx * 22, -25); c.closePath(); fillStroke(c, '#ff3b5c', '#8f0a2a', 3.5); }
+    circ(c, 0, -31, 6); fillStroke(c, '#ff6b81', '#8f0a2a', 3);
+    shine(c, -11, -8, 5, 12, 0.35, 0.75);
+    star(c, 13, 4, 6, 2.2, 4); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill();
   },
-  // 3 貓薄荷
+  // 3 貓薄荷：鮮綠色尖葉（上下都尖、斜放）
   (c, P) => {
-    shadow(c, 40, 24);
-    c.save(); c.rotate(0.32);
-    c.beginPath(); c.moveTo(0, 42); c.lineTo(0, 30); c.lineWidth = 5; c.strokeStyle = P.d; c.stroke();
-    c.beginPath(); c.moveTo(0, 34);
-    c.bezierCurveTo(-40, 14, -30, -30, 0, -43); c.bezierCurveTo(30, -30, 40, 14, 0, 34);
-    fillStroke(c, lg(c, -30, -30, 30, 30, [[0, P.l], [0.45, P.m], [1, P.d]]), P.d, 4);
-    c.beginPath(); c.moveTo(0, 30); c.quadraticCurveTo(-3, -2, 0, -36); c.lineWidth = 3; c.strokeStyle = P.d; c.stroke();
-    [[-22, 1], [-8, 1], [6, 1], [18, 1]].forEach(([y]) => {
-      c.beginPath(); c.moveTo(-1, y); c.lineTo(-16, y - 10); c.moveTo(-1, y); c.lineTo(15, y - 10); c.lineWidth = 2.5; c.stroke();
+    shadow(c, 42, 24);
+    c.save(); c.rotate(0.4);
+    c.beginPath(); c.moveTo(0, 46); c.lineTo(0, 32); c.lineWidth = 6; c.strokeStyle = P.d; c.stroke();
+    c.beginPath(); c.moveTo(0, 36);
+    c.bezierCurveTo(-34, 18, -30, -22, 0, -46); c.bezierCurveTo(30, -22, 34, 18, 0, 36);
+    fillStroke(c, lg(c, -26, -26, 26, 26, [[0, P.l], [0.4, P.m], [1, '#159a35']]), P.d, 5);
+    c.beginPath(); c.moveTo(0, 32); c.quadraticCurveTo(-3, -2, 0, -38); c.lineWidth = 3.5; c.strokeStyle = P.d; c.stroke();
+    [[-20], [-6], [8]].forEach(([y]) => {
+      c.beginPath(); c.moveTo(-1, y + 8); c.lineTo(-15, y - 3); c.moveTo(-1, y + 8); c.lineTo(14, y - 3); c.lineWidth = 3; c.stroke();
     });
-    shine(c, -12, -12, 5, 13, 0.3, 0.5);
+    shine(c, -11, -12, 4.5, 13, 0.3, 0.6);
     c.restore();
   },
-  // 4 毛線球
+  // 4 毛線球：正紅色正圓，白色粗紋路＋一段線頭
   (c, P) => {
-    shadow(c, 40, 28);
-    c.beginPath(); c.moveTo(22, 26); c.bezierCurveTo(36, 40, 50, 28, 42, 44); c.lineWidth = 5; c.strokeStyle = P.d; c.stroke();
-    c.lineWidth = 3; c.strokeStyle = P.m; c.stroke();
-    circ(c, 0, 2, 34); fillStroke(c, rg(c, -12, -12, 3, 0, 2, 38, [[0, P.l], [0.5, P.m], [1, P.d]]), P.d, 4);
+    shadow(c, 42, 30);
+    c.beginPath(); c.moveTo(22, 26); c.bezierCurveTo(36, 40, 50, 28, 42, 44); c.lineWidth = 7; c.strokeStyle = P.d; c.stroke();
+    c.lineWidth = 3.5; c.strokeStyle = P.m; c.stroke();
+    circ(c, 0, 2, 35); fillStroke(c, rg(c, -12, -12, 3, 0, 2, 40, [[0, P.l], [0.45, P.m], [1, '#c4101f']]), P.d, 5);
     c.save(); circ(c, 0, 2, 32); c.clip();
-    c.lineWidth = 3;
-    [[-0.7, 0], [0.25, 6], [1.1, -4], [2.0, 4]].forEach(([a, off], i) => {
-      ell(c, off, 2, 36, 13, a); c.strokeStyle = i % 2 ? 'rgba(255,255,255,.55)' : P.d; c.globalAlpha = i % 2 ? 1 : 0.5; c.stroke();
+    c.lineCap = 'round';
+    [[-0.7, 0], [0.3, 7], [1.15, -5], [2.05, 4]].forEach(([a, off], i) => {
+      ell(c, off, 2, 37, 13, a);
+      c.lineWidth = i % 2 ? 4 : 3; c.strokeStyle = i % 2 ? 'rgba(255,255,255,.75)' : 'rgba(110,0,15,.55)'; c.stroke();
     });
-    c.restore(); c.globalAlpha = 1;
-    circ(c, 0, 2, 34); c.lineWidth = 4; c.strokeStyle = P.d; c.stroke();
-    shine(c, -12, -14, 10, 5, -0.6, 0.55);
+    c.restore();
+    circ(c, 0, 2, 35); c.lineWidth = 5; c.strokeStyle = P.d; c.stroke();
+    shine(c, -13, -15, 10, 5, -0.6, 0.65);
   },
-  // 5 老鼠玩具
+  // 5 老鼠玩具：深紫色（最暗）水滴形身體，大圓耳＋粉紅鼻子＋捲尾巴
   (c, P) => {
-    shadow(c, 38, 30);
-    c.beginPath(); c.moveTo(30, 16); c.bezierCurveTo(50, 20, 48, -6, 38, -10); c.lineWidth = 4.5; c.strokeStyle = '#d9577b'; c.stroke();
-    [[2, -18, 13], [20, -14, 11]].forEach(([x, y, r]) => { circ(c, x, y, r); fillStroke(c, P.m, P.d, 3.5); circ(c, x, y, r * 0.55); c.fillStyle = '#ffb3c8'; c.fill(); });
-    c.beginPath(); c.moveTo(-36, 12); c.quadraticCurveTo(-20, -22, 12, -16); c.quadraticCurveTo(40, -8, 34, 16);
-    c.quadraticCurveTo(28, 32, 0, 30); c.quadraticCurveTo(-26, 28, -36, 12); c.closePath();
-    fillStroke(c, rg(c, -6, -8, 3, 0, 6, 42, [[0, P.l], [0.5, P.m], [1, P.d]]), P.d, 4);
-    circ(c, -35, 12, 5.5); fillStroke(c, '#ff8fab', '#c2416a', 2);
-    circ(c, -16, 3, 4.6); c.fillStyle = '#2a1838'; c.fill(); circ(c, -17.2, 1.6, 1.6); c.fillStyle = '#fff'; c.fill();
-    c.lineWidth = 1.8; c.strokeStyle = 'rgba(60,20,80,.6)';
-    [[-6, -4], [0, 0], [6, 4]].forEach(([dy]) => { c.beginPath(); c.moveTo(-32, 14 + dy * 0.3); c.lineTo(-46, 10 + dy); c.stroke(); });
-    shine(c, 2, -8, 13, 4.5, -0.15);
+    shadow(c, 40, 32);
+    c.beginPath(); c.moveTo(30, 16); c.bezierCurveTo(52, 22, 50, -8, 38, -12); c.lineWidth = 7; c.strokeStyle = P.d; c.stroke();
+    c.lineWidth = 3.5; c.strokeStyle = '#ff8fb8'; c.stroke();
+    [[0, -20, 15], [22, -15, 12]].forEach(([x, y, r]) => { circ(c, x, y, r); fillStroke(c, P.m, P.d, 4.5); circ(c, x, y, r * 0.55); c.fillStyle = '#ff9cc0'; c.fill(); });
+    c.beginPath(); c.moveTo(-40, 12); c.quadraticCurveTo(-22, -24, 12, -17); c.quadraticCurveTo(42, -8, 36, 16);
+    c.quadraticCurveTo(30, 33, 0, 31); c.quadraticCurveTo(-28, 29, -40, 12); c.closePath();
+    fillStroke(c, rg(c, -6, -8, 3, 0, 6, 44, [[0, P.l], [0.45, P.m], [1, '#3a2275']]), P.d, 5);
+    circ(c, -39, 12, 6.5); fillStroke(c, '#ff8fb8', '#a0285a', 2.5);
+    circ(c, -18, 2, 6); c.fillStyle = '#fff'; c.fill();
+    circ(c, -18.5, 2.5, 3.8); c.fillStyle = '#120826'; c.fill(); circ(c, -19.8, 1, 1.5); c.fillStyle = '#fff'; c.fill();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.75)';
+    [[-6], [0], [6]].forEach(([dy]) => { c.beginPath(); c.moveTo(-36, 15 + dy * 0.3); c.lineTo(-50, 11 + dy); c.stroke(); });
+    shine(c, 2, -9, 14, 4.5, -0.15, 0.55);
   },
 ];
 
@@ -584,6 +599,90 @@ function drawIce(c, n) {
   }
   c.restore();
 }
+// 貓抓板：深色木框＋瓦楞紙條紋＋爪痕；2 層多綁麻繩
+function drawScratch(c, hp) {
+  shadow(c, 44, 40);
+  rr(c, -44, -42, 88, 86, 12); fillStroke(c, lg(c, 0, -42, 0, 44, [[0, '#8a5a3a'], [1, '#5e3a22']]), '#2e1a0c', 5);
+  rr(c, -35, -33, 70, 68, 8); c.fillStyle = '#d9b07a'; c.fill();
+  c.save(); rr(c, -35, -33, 70, 68, 8); c.clip();
+  c.lineWidth = 3; c.strokeStyle = 'rgba(110,70,30,.55)';
+  for (let y = -30; y <= 34; y += 7) { c.beginPath(); c.moveTo(-36, y); c.lineTo(36, y); c.stroke(); }
+  c.lineWidth = 4; c.strokeStyle = '#7a4a22';
+  for (const dx of [-12, 0, 12]) { c.beginPath(); c.moveTo(dx - 12, -22); c.quadraticCurveTo(dx - 2, 0, dx + 10, 24); c.stroke(); }
+  c.restore();
+  if (hp >= 2) {
+    for (const y of [-20, 18]) {
+      rr(c, -46, y - 7, 92, 14, 6); fillStroke(c, lg(c, 0, y - 7, 0, y + 7, [[0, '#f3d9a4'], [1, '#c79a52']]), '#6e4a1c', 3);
+      c.lineWidth = 2; c.strokeStyle = 'rgba(110,74,28,.6)';
+      for (let x = -40; x <= 40; x += 8) { c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 5, y + 6); c.stroke(); }
+    }
+  }
+}
+// 魔法罐頭：銀色罐身＋目標顏色的標籤，標籤中間印上那種物件
+function drawCan(c, k) {
+  shadow(c, 44, 34);
+  const P = PAL[k];
+  rr(c, -34, -32, 68, 74, 10); fillStroke(c, lg(c, -34, 0, 34, 0, [[0, '#8f97a6'], [0.35, '#f4f6fa'], [0.6, '#c9ced8'], [1, '#7c8494']]), '#3c4250', 4);
+  ell(c, 0, -32, 34, 10); fillStroke(c, lg(c, -34, 0, 34, 0, [[0, '#b9bfcb'], [0.5, '#ffffff'], [1, '#a2a9b6']]), '#3c4250', 4);
+  ell(c, 0, -32, 24, 6); c.lineWidth = 2.5; c.strokeStyle = 'rgba(60,66,80,.6)'; c.stroke();
+  c.beginPath(); c.moveTo(14, -34); c.quadraticCurveTo(30, -46, 34, -38); c.lineWidth = 4; c.strokeStyle = '#3c4250'; c.stroke();
+  rr(c, -34, -14, 68, 42, 4); fillStroke(c, lg(c, 0, -14, 0, 28, [[0, P.l], [0.4, P.m], [1, P.d]]), P.d, 3);
+  circ(c, 0, 7, 19); fillStroke(c, '#fffaf0', P.d, 3);
+  c.save(); c.translate(0, 7); c.scale(0.3, 0.3); drawGem(c, k); c.restore();
+  for (const s of [-1, 1]) { star(c, s * 24, -4, 4, 1.5, 4); c.fillStyle = '#fff'; c.fill(); }
+}
+// 老鼠大王（2×2）：灰色大老鼠、金色皇冠、紅色披風、手拿毛線權杖
+function drawBoss(c, angry) {
+  shadow(c, 92, 70);
+  c.beginPath(); c.moveTo(-70, 88); c.quadraticCurveTo(-80, 10, -30, -10); c.lineTo(30, -10); c.quadraticCurveTo(80, 10, 70, 88); c.closePath();
+  fillStroke(c, lg(c, 0, -10, 0, 88, [[0, '#ff4d6d'], [1, '#9e1032']]), '#5e0a20', 5);
+  c.beginPath(); c.moveTo(-34, -4); c.quadraticCurveTo(0, 14, 34, -4); c.lineTo(30, 6); c.quadraticCurveTo(0, 24, -30, 6); c.closePath(); fillStroke(c, '#ffffff', '#9a8f9e', 3);
+  for (const x of [-20, -4, 12, 26]) { circ(c, x, 8, 2.2); c.fillStyle = '#2a2230'; c.fill(); }
+  ell(c, 0, 50, 46, 40); fillStroke(c, rg(c, -14, 34, 6, 0, 50, 56, [[0, '#d7d4de'], [1, '#8b8697']]), '#3d3846', 5);
+  ell(c, 0, 58, 28, 26); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+  for (const s of [-1, 1]) {
+    circ(c, s * 42, -48, 26); fillStroke(c, '#a9a4b4', '#3d3846', 5);
+    circ(c, s * 42, -48, 15); c.fillStyle = '#ffb3c8'; c.fill();
+  }
+  ell(c, 0, -26, 50, 40); fillStroke(c, rg(c, -16, -40, 6, 0, -26, 56, [[0, '#e2dfe8'], [1, '#928d9e']]), '#3d3846', 5);
+  c.beginPath(); c.moveTo(-50, -24); c.quadraticCurveTo(-72, -10, -64, 4); c.quadraticCurveTo(-46, 0, -40, -10); c.closePath(); fillStroke(c, '#c9c5d2', '#3d3846', 4);
+  circ(c, -66, -2, 8); fillStroke(c, '#ff7aa8', '#a0285a', 3);
+  for (const s of [-1, 1]) {
+    const ex = s * 18 - 8, ey = -32;
+    ell(c, ex, ey, 10, 12); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#3d3846'; c.stroke();
+    circ(c, ex - 2, ey + 2, 6); c.fillStyle = angry ? '#d6002e' : '#1a1420'; c.fill();
+    circ(c, ex - 4, ey - 1, 2); c.fillStyle = '#fff'; c.fill();
+    c.beginPath(); c.moveTo(ex - 12, ey - 15 + (s > 0 ? 4 : 0) * (angry ? 1 : 0)); c.lineTo(ex + 10, ey - 13 - (s < 0 ? 4 : 0) * (angry ? 1 : 0)); c.lineWidth = 5; c.strokeStyle = '#3d3846'; c.stroke();
+  }
+  c.beginPath(); c.moveTo(-40, -8); c.quadraticCurveTo(-26, 4, -14, -6); c.lineWidth = 3.5; c.strokeStyle = '#3d3846'; c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(-32, -6, 6, 7); c.strokeRect(-32, -6, 6, 7);
+  c.lineWidth = 2; c.strokeStyle = 'rgba(40,30,50,.6)';
+  for (const dy of [-5, 0, 5]) { c.beginPath(); c.moveTo(-56, -6 + dy * 0.3); c.lineTo(-86, -12 + dy * 1.6); c.stroke(); }
+  // 皇冠
+  c.beginPath(); c.moveTo(-30, -60); c.lineTo(-34, -96); c.lineTo(-16, -76); c.lineTo(0, -102); c.lineTo(16, -76); c.lineTo(34, -96); c.lineTo(30, -60); c.closePath();
+  fillStroke(c, lg(c, 0, -102, 0, -60, [[0, '#fff3a0'], [0.5, '#ffc61a'], [1, '#d18a00']]), '#7a4a00', 4);
+  for (const [x, y, col] of [[0, -72, '#ff3b5c'], [-20, -68, '#2f9bff'], [20, -68, '#2fd152']]) { circ(c, x, y, 5); fillStroke(c, col, '#5a2a00', 2); }
+  // 權杖
+  c.beginPath(); c.moveTo(56, 80); c.lineTo(76, 10); c.lineWidth = 7; c.strokeStyle = '#7a4a00'; c.stroke();
+  c.lineWidth = 4; c.strokeStyle = '#ffc61a'; c.stroke();
+  circ(c, 78, 4, 14); fillStroke(c, rg(c, 72, -2, 2, 78, 4, 16, [[0, '#ffb8a8'], [1, '#ff3b3b']]), '#8f0a1a', 4);
+  for (const s of [-1, 1]) { ell(c, s * 28, 82, 16, 9); fillStroke(c, '#a9a4b4', '#3d3846', 4); }
+}
+// 倒數毛球炸彈的圖示（目標用）
+function drawBombIcon(c) {
+  shadow(c, 42, 30);
+  c.beginPath(); c.moveTo(14, -26); c.quadraticCurveTo(26, -44, 36, -40); c.lineWidth = 6; c.strokeStyle = '#5a4a3a'; c.stroke();
+  star(c, 38, -40, 11, 4, 6); c.fillStyle = '#ffd43b'; c.fill(); star(c, 38, -40, 6, 2, 6); c.fillStyle = '#ff6b00'; c.fill();
+  circ(c, 0, 6, 34); fillStroke(c, rg(c, -10, -6, 3, 0, 6, 38, [[0, '#7a7a8a'], [1, '#22222c']]), '#0c0c12', 5);
+  circ(c, 0, 8, 20); fillStroke(c, '#fff', '#22222c', 3);
+  for (const sx of [-1, 1]) { ell(c, sx * 7, 6, 3.2, 4.2); c.fillStyle = '#22222c'; c.fill(); }
+  c.beginPath(); c.arc(0, 13, 5, 0.2, Math.PI - 0.2); c.lineWidth = 2.5; c.strokeStyle = '#22222c'; c.stroke();
+  shine(c, -14, -12, 8, 4, -0.6, 0.5);
+}
+// 腳印（地毯格上的印記、目標圖示）
+function drawPawPrint(c, col) {
+  pawShape(c, 0, 4, 1.45, col || '#ff7aa8', null);
+}
 const CATS = {
   mochi: { fur: '#ffa94d', fur2: '#ffd08a', line: '#a8551a', stripe: '#e8590c', ear: '#ffc2cf', eye: '#3a2414', iris: null },
   pudding: { fur: '#fffaf2', fur2: '#ffffff', line: '#9a7a62', patchA: '#ff922b', patchB: '#3b3b45', ear: '#ffc2cf', eye: '#2a3a20', iris: '#6ab04c' },
@@ -670,6 +769,11 @@ const ICON_DRAW = {
   kitten: c => drawKitten(c),
   score: c => ICON_DRAW.star(c),
   lock: c => { circ(c, 0, 0, 40); c.fillStyle = '#fff'; c.fill(); drawGem(c, 4); drawLock(c); },
+  board: c => drawScratch(c, 2),
+  can: c => drawCan(c, 0),
+  boss: c => { c.scale(0.46, 0.46); c.translate(0, 8); drawBoss(c); },
+  bomb: c => drawBombIcon(c),
+  paint: c => { rr(c, -44, -44, 88, 88, 16); fillStroke(c, '#ffe1ee', '#ff7aa8', 4); drawPawPrint(c, '#ff5f9e'); },
 };
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function sprite(size, fn) {
@@ -696,6 +800,12 @@ function buildSprites(px) {
   for (let h = 1; h <= 3; h++) S['crate' + h] = sprite(px, c => drawCrate(c, h));
   S.hair = sprite(px, drawHair);
   S.lock = sprite(px, drawLock);
+  S.board1 = sprite(px, c => drawScratch(c, 1)); S.board2 = sprite(px, c => drawScratch(c, 2));
+  for (let k = 0; k < 6; k++) S['can' + k] = sprite(px, c => drawCan(c, k));
+  S.bossBody = sprite(px * 2, c => { c.scale(0.5, 0.5); drawBoss(c, false); });
+  S.bossAngry = sprite(px * 2, c => { c.scale(0.5, 0.5); drawBoss(c, true); });
+  S.pawprint = sprite(px, c => drawPawPrint(c, 'rgba(255,95,158,.55)'));
+  S.board = S.board2; S.can = S.can0; S.boss = sprite(px, ICON_DRAW.boss); S.bomb = sprite(px, drawBombIcon); S.paint = sprite(px, ICON_DRAW.paint);
   S.ice1 = sprite(px, c => drawIce(c, 1));
   S.ice2 = sprite(px, c => drawIce(c, 2));
   for (const id in CATS) { S['cat_' + id] = sprite(px * 2, c => drawCat(c, id)); S['catb_' + id] = sprite(px * 2, c => drawCat(c, id, true)); }
@@ -713,7 +823,8 @@ function iconURL(name) {
 }
 function goalIconName(g) { return g.type === 'color' ? 'g' + g.color : g.type; }
 function goalLabel(g) {
-  return { score: '分數', color: PIECES[g.color], ice: '冰塊', crate: '紙箱', hair: '毛球怪', kitten: '救小貓' }[g.type];
+  return { score: '分數', color: PIECES[g.color], ice: '冰塊', crate: '紙箱', hair: '毛球怪', kitten: '救小貓',
+    board: '貓抓板', paint: '腳印地毯', can: '魔法罐頭', boss: '老鼠大王', bomb: '拆炸彈' }[g.type];
 }
 
 /* ================= 主題背景 ================= */
@@ -982,6 +1093,21 @@ function handleFx(e) {
     case 'crate': { const [x, y] = at(e.r, e.c); burst(x, y, '#c98a4b', 8, cs * 4, 'shard', cs * 0.12); break; }
     case 'crateBreak': { const [x, y] = at(e.r, e.c); burst(x, y, '#e6b277', 14, cs * 5, 'shard', cs * 0.15); if (e.gi >= 0) fly(x, y, e.gi, 'crate2'); break; }
     case 'unlock': { const [x, y] = at(e.r, e.c); burst(x, y, '#ff7eb6', 10, cs * 4, 'dot', cs * 0.08); break; }
+    case 'board': { const [x, y] = at(e.r, e.c); burst(x, y, '#b07a44', 9, cs * 4, 'shard', cs * 0.12); break; }
+    case 'boardBreak': { const [x, y] = at(e.r, e.c); burst(x, y, '#d9b07a', 16, cs * 5, 'shard', cs * 0.15); if (e.gi >= 0) fly(x, y, e.gi, 'board'); break; }
+    case 'can': { const [x, y] = at(e.r, e.c); burst(x, y, PAL[e.color].m, 8, cs * 3.5, 'star', cs * 0.1); break; }
+    case 'canOpen': { const [x, y] = at(e.r, e.c); burst(x, y, '#fff', 14, cs * 6, 'star', cs * 0.16); burst(x, y, PAL[e.color].m, 12, cs * 5, 'dot', cs * 0.12);
+      addText(x, y - cs * 0.4, '罐頭打開了！', PAL[e.color].d, cs * 0.3); if (e.gi >= 0) fly(x, y, e.gi, 'can'); break; }
+    case 'boss': { const [x, y] = at(e.r + 0.5, e.c + 0.5); burst(x, y, '#ffd43b', 6, cs * 4, 'star', cs * 0.12); FX.shake = Math.max(FX.shake || 0, 4); break; }
+    case 'bossDown': { const [x, y] = at(e.r + 0.5, e.c + 0.5); burst(x, y, '#ffd43b', 40, cs * 9, 'star', cs * 0.2); burst(x, y, '#ff7eb6', 24, cs * 7, 'heart', cs * 0.18);
+      FX.shake = 16; if (e.gi >= 0) fly(x, y, e.gi, 'boss'); break; }
+    case 'bossThrow': { const [x, y] = at(e.r, e.c); FX.bolts.push({ r: e.fr + 0.5, c: e.fc + 0.5, r2: e.r, c2: e.c, t: -(e.delay || 0), max: 0.45, color: '#9aa0ab' });
+      burst(x, y, '#9aa0ab', 10, cs * 3, 'dot', cs * 0.12); break; }
+    case 'paint': { const [x, y] = at(e.r, e.c); burst(x, y, '#ff7aa8', 4, cs * 2.5, 'heart', cs * 0.1); break; }
+    case 'tick': if (e.n <= 3 && e.n > 0) { const [x, y] = at(e.r, e.c); addText(x, y - cs * 0.45, e.n === 1 ? '最後一步！' : '剩 ' + e.n + ' 步', '#e8173a', cs * 0.28); } break;
+    case 'bombBoom': { const [x, y] = at(e.r, e.c); burst(x, y, '#ff6b00', 40, cs * 9, 'star', cs * 0.2); burst(x, y, '#4a4a55', 30, cs * 6, 'dot', cs * 0.2); FX.shake = 18; break; }
+    case 'defuse': { const [x, y] = at(e.r, e.c); burst(x, y, '#ffd43b', 14, cs * 5, 'star', cs * 0.14); addText(x, y - cs * 0.4, '拆除成功！', '#2f9b4a', cs * 0.3); if (e.gi >= 0) fly(x, y, e.gi, 'bomb'); break; }
+    case 'portal': { const [x, y] = at(e.r, e.c); burst(x, y - cs * 0.5, '#c9a8ff', 6, cs * 2.5, 'star', cs * 0.08); break; }
     case 'hairBreak': { const [x, y] = at(e.r, e.c); burst(x, y, '#b5bac4', 14, cs * 4, 'dot', cs * 0.12); if (e.gi >= 0) fly(x, y, e.gi, 'hair'); break; }
     case 'spread': { const [x, y] = at(e.r, e.c); burst(x, y, '#9aa0ab', 12, cs * 3, 'dot', cs * 0.12); addText(x, y - cs * 0.4, '毛球長大了！', '#6b7080', cs * 0.3); break; }
     case 'kitten': { const [x, y] = at(e.r, e.c); burst(x, y, '#ff7eb6', 14, cs * 5, 'heart', cs * 0.18); addText(x, y - cs * 0.5, '救出小貓！', '#ff5fa2', cs * 0.36);
@@ -1066,6 +1192,8 @@ function tileSprite(t) {
   if (t.kind === 'gem') return t.special === 'color' ? S.color : S['g' + t.color + (t.special || '')];
   if (t.kind === 'kitten') return S.kitten;
   if (t.kind === 'crate') return S['crate' + clamp(t.hp, 1, 3)];
+  if (t.kind === 'board') return S['board' + clamp(t.hp, 1, 2)];
+  if (t.kind === 'can') return S['can' + t.color];
   return S.hair;
 }
 function drawBoard() {
@@ -1091,9 +1219,11 @@ function drawBoard() {
     if (!cl.on) continue;
     const x = Lay.bx + c * cs, y = Lay.by + r * cs;
     rr(ctx, x + 1.5, y + 1.5, cs - 3, cs - 3, cs * 0.2);
-    ctx.fillStyle = (r + c) % 2 ? 'rgba(255,251,244,.86)' : 'rgba(255,246,236,.74)'; ctx.fill();
+    if (cl.paint) { ctx.fillStyle = (r + c) % 2 ? 'rgba(255,214,232,.95)' : 'rgba(255,200,224,.92)'; ctx.fill(); ctx.drawImage(S.pawprint, x + cs * 0.1, y + cs * 0.1, cs * 0.8, cs * 0.8); }
+    else { ctx.fillStyle = (r + c) % 2 ? 'rgba(255,251,244,.86)' : 'rgba(255,246,236,.74)'; ctx.fill(); }
     if (cl.ice) ctx.drawImage(cl.ice >= 2 ? S.ice2 : S.ice1, x, y, cs, cs);
   }
+  if (g.belts && g.belts.length) drawBelts(g);
   if (g.kittenGoal) {
     for (let c = 0; c < g.W; c++) {
       const r = g.exitRow[c]; if (r < 0) continue;
@@ -1109,16 +1239,22 @@ function drawBoard() {
     rr(ctx, x - cs * 0.48, y - cs * 0.48, cs * 0.96, cs * 0.96, cs * 0.22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
   }
   ctx.save();
-  ctx.beginPath(); ctx.rect(Lay.bx - pad * 2, Lay.by, Lay.bw + pad * 4, Lay.bh + pad * 2); ctx.clip();
+  // 只在格子範圍內畫物件：形狀盤面上，新物件會從每一欄最上面的格子冒出來
+  ctx.beginPath();
+  for (let r = 0; r < g.H; r++) for (let c = 0; c < g.W; c++) if (g.cells[r][c].on) ctx.rect(Lay.bx + c * cs - pad, Lay.by + r * cs - (r && g.cells[r - 1][c].on ? pad : 0), cs + pad * 2, cs + pad * 2);
+  ctx.clip();
   const dyingList = [];
   for (let r = 0; r < g.H; r++) for (let c = 0; c < g.W; c++) {
     const t = g.tiles[r][c];
     if (!t) continue;
+    if (t.kind === 'boss') continue;
     if (t.dying > 0) { dyingList.push(t); continue; }
     drawTile(t, r, c);
   }
   for (const t of dyingList) drawTile(t);
+  if (g.boss) drawBossOnBoard(g);
   ctx.restore();
+  if (g.portals && g.portals.length) drawPortals(g);
   for (let r = 0; r < g.H; r++) for (let c = 0; c < g.W; c++) if (g.cells[r][c].on && g.cells[r][c].lock) {
     const [x, y] = cellCenter(r, c); ctx.drawImage(S.lock, x - cs / 2, y - cs / 2, cs, cs);
   }
@@ -1131,6 +1267,65 @@ function drawBoard() {
   }
   drawBoardFX();
   ctx.restore();
+}
+const PORTAL_COL = ['#8a5cf6', '#ff8c1a', '#2fb8a8', '#e8408a'];
+function drawPortals(g) {
+  const cs = Lay.cs;
+  g.portals.forEach(([er, ec, xr, xc], i) => {
+    const col = PORTAL_COL[i % PORTAL_COL.length];
+    const [ex, ey] = cellCenter(er, ec), [xx, xy] = cellCenter(xr, xc);
+    // 入口：格子下緣的貓洞
+    ctx.save();
+    ell(ctx, ex, ey + cs * 0.5, cs * 0.4, cs * 0.15); ctx.fillStyle = '#1a1024'; ctx.fill();
+    ctx.lineWidth = 4 * Lay.s; ctx.strokeStyle = col; ctx.stroke();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(ex + s * cs * 0.3, ey + cs * 0.42); ctx.lineTo(ex + s * cs * 0.36, ey + cs * 0.3); ctx.lineTo(ex + s * cs * 0.2, ey + cs * 0.4); ctx.fillStyle = col; ctx.fill(); }
+    // 出口：格子上緣的光圈＋向下箭頭
+    const k = (clock * 1.5) % 1;
+    ell(ctx, xx, xy - cs * 0.5, cs * 0.4, cs * 0.14); ctx.fillStyle = 'rgba(26,16,36,.75)'; ctx.fill(); ctx.strokeStyle = col; ctx.stroke();
+    ctx.globalAlpha = 1 - k; ell(ctx, xx, xy - cs * 0.5, cs * (0.3 + 0.2 * k), cs * (0.1 + 0.07 * k)); ctx.lineWidth = 2.5 * Lay.s; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(xx - cs * 0.1, xy - cs * 0.47); ctx.lineTo(xx + cs * 0.1, xy - cs * 0.47); ctx.lineTo(xx, xy - cs * 0.34); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    ctx.restore();
+  });
+}
+function drawBelts(g) {
+  const cs = Lay.cs;
+  ctx.save();
+  for (const [key, b] of g.beltCell) {
+    const r = Math.floor(key / 64), c = key % 64;
+    const x = Lay.bx + c * cs, y = Lay.by + r * cs;
+    rr(ctx, x + 3, y + 3, cs - 6, cs - 6, cs * 0.16); ctx.fillStyle = 'rgba(62,70,96,.55)'; ctx.fill();
+    ctx.lineWidth = 2 * Lay.s; ctx.strokeStyle = 'rgba(255,214,90,.75)'; ctx.stroke();
+    ctx.save(); rr(ctx, x + 3, y + 3, cs - 6, cs - 6, cs * 0.16); ctx.clip();
+    ctx.translate(x + cs / 2, y + cs / 2); ctx.rotate(Math.atan2(b.dr, b.dc));
+    const off = ((clock * 0.8) % 1) * cs * 0.5;
+    ctx.lineWidth = cs * 0.09; ctx.strokeStyle = 'rgba(255,240,170,.9)'; ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const px = i * cs * 0.5 + off - cs * 0.25;
+      ctx.beginPath(); ctx.moveTo(px - cs * 0.1, -cs * 0.3); ctx.lineTo(px + cs * 0.08, 0); ctx.lineTo(px - cs * 0.1, cs * 0.3); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawBossOnBoard(g) {
+  const B = g.boss, cs = Lay.cs;
+  const t = g.tiles[B.r] && g.tiles[B.r][B.c];
+  if (!t || t.kind !== 'boss') return;
+  let x = Lay.bx + (B.c + 1) * cs, y = Lay.by + (B.r + 1) * cs, sc = 1, alpha = 1;
+  if (t.dying > 0) { const p = clamp(t.dying / 0.22, 0, 1); sc = 1 + p * 0.3; alpha = 1 - p; }
+  if (B.hit > 0) x += Math.sin(B.hit * 70) * cs * 0.08;
+  y += Math.sin(clock * 2.2) * cs * 0.03;
+  drawSpriteAt(B.angry > 0 || B.hp < B.max * 0.35 ? S.bossAngry : S.bossBody, x, y, cs * 2.05 * sc, Math.sin(clock * 1.6) * 0.03, 1, 1, alpha);
+  if (t.dying > 0) return;
+  const bw = cs * 1.7, bh = cs * 0.2, bx = x - bw / 2, by = Lay.by + B.r * cs + cs * 0.02;
+  rr(ctx, bx, by, bw, bh, bh / 2); ctx.fillStyle = 'rgba(40,10,30,.6)'; ctx.fill();
+  rr(ctx, bx + 2, by + 2, Math.max(bh - 4, (bw - 4) * B.hp / B.max), bh - 4, (bh - 4) / 2); ctx.fillStyle = lg(ctx, bx, 0, bx + bw, 0, [[0, '#ff5f6d'], [1, '#ffc371']]); ctx.fill();
+  text('❤ ' + B.hp, x, by + bh / 2 + 0.5, cs * 0.17, '#fff', 'rgba(60,0,20,.8)');
+  if (B.hp > 0) {
+    const cd = B.cd;
+    circ(ctx, x + cs * 0.82, y + cs * 0.72, cs * 0.17); ctx.fillStyle = cd <= 1 ? '#ff3b3b' : '#6b5a7a'; ctx.fill(); ctx.lineWidth = 2 * Lay.s; ctx.strokeStyle = '#fff'; ctx.stroke();
+    text(String(cd), x + cs * 0.82, y + cs * 0.72 + 0.5, cs * 0.2, '#fff');
+  }
 }
 function drawTile(t) {
   const cs = Lay.cs;
@@ -1158,6 +1353,20 @@ function drawTile(t) {
     ctx.fillStyle = gr; circ(ctx, x, y, cs * 0.62); ctx.fill();
   }
   drawSpriteAt(tileSprite(t), x, y, cs * 0.94 * sc, rot, sxs, sys, alpha);
+  if ((t.timer > 0 || t.tk) && !(t.dying > 0)) {
+    // 倒數炸彈：右上角的引信與數字
+    const n = t.timer, hot = n <= 3, bx = x + cs * 0.26, by = y - cs * 0.26, R = cs * (hot ? 0.21 + 0.02 * Math.sin(clock * 12) : 0.19);
+    ctx.save();
+    star(ctx, bx + cs * 0.14, by - cs * 0.15, cs * 0.09, cs * 0.035, 6); ctx.fillStyle = Math.sin(clock * 20) > 0 ? '#ffd43b' : '#ff6b00'; ctx.fill();
+    circ(ctx, bx, by, R); ctx.fillStyle = hot ? '#e8173a' : '#2a2433'; ctx.fill(); ctx.lineWidth = 2.5 * Lay.s; ctx.strokeStyle = '#fff'; ctx.stroke();
+    text(String(n), bx, by + 0.5, cs * 0.24, '#fff');
+    ctx.restore();
+  }
+  if (t.kind === 'can' && !(t.dying > 0)) {
+    const bx = x + cs * 0.28, by = y + cs * 0.3;
+    circ(ctx, bx, by, cs * 0.17); ctx.fillStyle = PAL[t.color].d; ctx.fill(); ctx.lineWidth = 2 * Lay.s; ctx.strokeStyle = '#fff'; ctx.stroke();
+    text(String(t.hp), bx, by + 0.5, cs * 0.21, '#fff');
+  }
 }
 function drawBoardFX() {
   const cs = Lay.cs;
@@ -1596,7 +1805,7 @@ function goalsHTML(goals, g) {
     const n = g ? g.remaining(gl) : gl.type === 'score' ? gl.n : gl.n;
     let count;
     if (g) count = gl.type === 'score' ? fmt(n) : n;
-    else count = gl.type === 'ice' ? '全部' : gl.type === 'crate' ? '全部' : gl.type === 'hair' ? '全部' : gl.type === 'score' ? fmt(gl.n) : '×' + gl.n;
+    else count = ['ice', 'crate', 'hair', 'board', 'paint', 'can'].includes(gl.type) ? '全部' : gl.type === 'boss' ? '打倒' : gl.type === 'score' ? fmt(gl.n) : '×' + gl.n;
     return `<div class="goal"><img src="${iconURL(goalIconName(gl))}" alt=""><b>${count}</b><small>${goalLabel(gl)}</small></div>`;
   }).join('')}</div>`;
 }
@@ -1719,7 +1928,9 @@ function showLose() {
   const practice = cur.kind === 'practice';
   const have = practice ? 99 : save.boosters.moves5;
   const canBuy = save.coins >= PRICE.moves5;
-  openModal(`<h1>步數用完了…</h1><h3>還差一點點！剩下的目標：</h3>${goalsHTML(g.goals.filter(x => g.remaining(x) > 0), g)}
+  const boom = g.loseReason === 'bomb';
+  const stuck = g.loseReason === 'stuck';
+  openModal(`<h1>${boom ? '炸彈爆炸了！' : stuck ? '盤面卡住了…' : '步數用完了…'}</h1><h3>${boom ? '毛球炸彈數到 0 了！用 +5 步可以把炸彈重設回 5 步。剩下的目標：' : stuck ? '已經沒有可以走的步了，重新挑戰看看吧！剩下的目標：' : '還差一點點！剩下的目標：'}</h3>${goalsHTML(g.goals.filter(x => g.remaining(x) > 0), g)}
     <div class="buttons">
       ${practice ? '<button class="btn big" id="plus">🔮 +5 步（練習免費）</button>' : have > 0 ? `<button class="btn big" id="plus">使用 +5 步（剩 ${have}）</button>` :
         `<button class="btn big" id="plus" ${canBuy ? '' : 'disabled'}>+5 步　<img src="${iconURL('coin')}" style="width:22px;vertical-align:middle"> ${PRICE.moves5}</button>`}
